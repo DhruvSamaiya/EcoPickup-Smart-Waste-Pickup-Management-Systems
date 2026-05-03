@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoPickup — Dashboard</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="nav-brand" href="#"><span class="leaf">🌱</span> EcoPickup</a>
+    <div class="nav-right">
+      <span class="points-badge" id="nav-points">🏆 0 pts</span>
+      <span class="nav-user" id="nav-name">User</span>
+        <button onclick="toggleDarkMode()">🌙</button>
+      <button class="btn-logout" onclick="logout()">Sign out</button>
+    </div>
+  </nav>
+  <div class="main-layout">
+    <aside class="sidebar">
+      <button class="sidebar-item active" onclick="showPage('home', this)">
+        <span class="sidebar-icon">🏠</span> Home
+      </button>
+      <button class="sidebar-item" onclick="showPage('request', this)">
+        <span class="sidebar-icon">➕</span> New Request
+      </button>
+      <button class="sidebar-item" onclick="showPage('history', this)">
+        <span class="sidebar-icon">📋</span> My Pickups
+      </button>
+      <button class="sidebar-item" onclick="showPage('rewards', this)">
+        <span class="sidebar-icon">🏆</span> Rewards
+      </button>
+    </aside>
+    <main class="content">
+      <div class="page active" id="page-home">
+        <div style="margin-bottom:1.8rem;">
+          <h2 style="font-size:1.6rem; font-weight:800;" id="welcome-title">Good day! 👋</h2>
+          <p style="color:var(--gray-500); margin-top:4px;">Track your pickups and earn points for every recycling request.</p>
+        </div>
+        <div class="stats-grid">
+          <div class="card">
+  <div class="card-title">📈 Completion Progress</div>
+  <div style="background:#eee;border-radius:10px;height:10px;">
+    <div id="user-progress" style="height:10px;background:green;width:0%;border-radius:10px;"></div>
+  </div>
+</div>
+
+          <div class="stat-card green">
+            <div class="stat-label">Total Requests</div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-sub">All time</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value" id="stat-pending">0</div>
+            <div class="stat-sub">Awaiting pickup</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="stat-done">0</div>
+            <div class="stat-sub">Successfully picked</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Points Earned</div>
+            <div class="stat-value" id="stat-points">0</div>
+            <div class="stat-sub">Keep recycling!</div>
+          </div>
+          <div class="stat-card blue">
+  <div class="stat-label">Level 🚀</div>
+  <div class="stat-value" id="user-level">0</div>
+  <div class="stat-sub">Keep going!</div>
+</div>
+
+        </div>
+        <div class="card">
+          <div class="card-title">♻️ Recent Pickups</div>
+          <div id="recent-pickups">
+            <div class="empty-state">
+              <div class="empty-icon">📭</div>
+              <p>No pickups yet. Submit your first request!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-request">
+        <div class="card">
+          <div class="card-title">➕ Schedule New Pickup</div>
+          <div id="req-alert"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Waste Type</label>
+              <select id="wasteType">
+                <option value="">— Select Type —</option>
+                <option value="plastic">♻️ Plastic</option>
+                <option value="ewaste">💻 E-Waste</option>
+                <option value="paper">📄 Paper</option>
+                <option value="organic">🍃 Organic / Food Waste</option>
+                <option value="metal">🔩 Metal / Scrap</option>
+                <option value="glass">🫙 Glass</option>
+                <option value="other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Preferred Date</label>
+              <input type="date" id="pickupDate"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preferred Time</label>
+              <select id="pickupTime">
+                <option value="">— Select Slot —</option>
+                <option value="08:00 - 10:00">🌅 08:00 – 10:00 AM</option>
+                <option value="10:00 - 12:00">☀️ 10:00 – 12:00 PM</option>
+                <option value="12:00 - 14:00">🌤️ 12:00 – 02:00 PM</option>
+                <option value="14:00 - 16:00">🌥️ 02:00 – 04:00 PM</option>
+                <option value="16:00 - 18:00">🌆 04:00 – 06:00 PM</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Pickup Address</label>
+              <input type="text" id="address" placeholder="House no., Street, Area"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Additional Notes (optional)</label>
+            <textarea id="notes" placeholder="Any special instructions..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitPickup()">Submit Pickup Request →</button>
+        </div>
+      </div>
+      <div class="page" id="page-history">
+        <div class="section-header">
+          <span class="section-title">📋 My Pickup History</span>
+          <button class="btn btn-outline btn-sm" onclick="loadPickups()">🔄 Refresh</button>
+        </div>
+        <div class="card" style="padding:0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Waste Type</th><th>Date</th>
+                  <th>Time Slot</th><th>Address</th><th>Worker</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="7"><div class="empty-state"><p>No requests yet.</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="page" id="page-rewards">
+        <div class="card" style="text-align:center; padding:3rem;">
+          <div style="font-size:4rem; margin-bottom:1rem;">🏆</div>
+          <h2 style="font-size:2.5rem; font-weight:800;" id="reward-points">0</h2>
+          <p style="color:var(--gray-500); margin:8px 0 2rem;">Recycling Points Earned</p>
+          <div style="background:var(--green-pale); border-radius:12px; padding:1.5rem; text-align:left; max-width:400px; margin:0 auto;">
+            <p style="font-weight:600; color:var(--green-dark); margin-bottom:12px;">How to earn points:</p>
+            <p style="font-size:0.9rem; color:var(--gray-700); line-height:1.8;">
+              ✅ +10 pts for every pickup request<br/>
+              ♻️ +5 bonus pts for recycling categories<br/>
+              🎯 +20 pts for 5 completed pickups in a row
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    if (!user || user.role !== 'user') window.location.href = 'index.html';
+    if (localStorage.getItem('darkMode') === 'true') {
+  document.body.classList.add('dark');
+}
+    document.getElementById('nav-name').textContent = user.name;
+    document.getElementById('welcome-title').textContent = `Good day, ${user.name}! 👋`;
+    document.getElementById('pickupDate').min = new Date().toISOString().split('T')[0];
+
+    function showPage(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'history') loadPickups();
+      if (name === 'home') loadHome();
+    }
+    async function loadHome() {
+      const pickups = await getPickups();
+      // 🔔 Smart Notification
+if (pickups.some(p => p.status === 'assigned')) {
+  alert("🚛 Your pickup has been assigned!");
+}
+
+      document.getElementById('stat-total').textContent = pickups.length;
+      document.getElementById('stat-pending').textContent = pickups.filter(p => p.status === 'pending').length;
+      document.getElementById('stat-done').textContent = pickups.filter(p => p.status === 'completed').length;
+      let completed = pickups.filter(p => p.status === 'completed').length;
+let percent = pickups.length ? (completed / pickups.length) * 100 : 0;
+
+document.getElementById('user-progress').style.width = percent + "%";
+
+      const r = await fetch(`/api/user/${user.id}/points`);
+      const d = await r.json();
+      const pts = d.points || 0;
+      let level = Math.floor(pts / 50) + 1;
+document.getElementById('user-level').textContent = level;
+
+      document.getElementById('stat-points').textContent = pts;
+      document.getElementById('nav-points').textContent = `🏆 ${pts} pts`;
+      document.getElementById('reward-points').textContent = pts;
+      const recent = pickups.slice(-3).reverse();
+      if (recent.length === 0) return;
+      document.getElementById('recent-pickups').innerHTML = recent.map(p => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+          <div>
+            <strong>${wasteIcon(p.wasteType)} ${cap(p.wasteType)}</strong>
+            <iframe
+  width="100%"
+  height="120"
+  style="border-radius:10px;margin-top:8px;"
+  src="https://www.google.com/maps?q=${encodeURIComponent(p.address)}&output=embed">
+</iframe>
+
+            <span style="font-size:0.82rem;color:var(--gray-500);margin-left:8px;">${p.date} · ${p.time}</span>
+          </div>
+          <span class="badge badge-${p.status}">${p.status}</span>
+        </div>
+      `).join('');
+    }
+    async function getPickups() {
+      const res = await fetch(`/api/pickups/user/${user.id}`);
+      const data = await res.json();
+      return data.pickups || [];
+    }
+    async function loadPickups() {
+      const pickups = await getPickups();
+      const tbody = document.getElementById('history-tbody');
+      if (!pickups.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div><p>No pickup requests yet.</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = pickups.map(p => `
+        <tr>
+          <td>#${p.id}</td>
+          <td>${wasteIcon(p.wasteType)} ${cap(p.wasteType)}</td>
+          <td>${p.date}</td><td>${p.time}</td>
+          <td>${p.address}</td>
+          <td>${p.workerName || '—'}</td>
+         <td>
+  ${p.status === 'completed' && !p.rating ? `
+    <button onclick="rate(${p.id})">⭐ Rate</button>
+  ` : p.rating ? `⭐ ${p.rating}/5` : `<span class="badge badge-${p.status}">${p.status}</span>`}
+</td>
+
+        </tr>
+      `).join('');
+    }
+    async function submitPickup() {
+      const wasteType = document.getElementById('wasteType').value;
+      const date = document.getElementById('pickupDate').value;
+      const time = document.getElementById('pickupTime').value;
+      const address = document.getElementById('address').value.trim();
+      const notes = document.getElementById('notes').value.trim();
+      if (!wasteType || !date || !time || !address)
+        return showReqAlert('Please fill in all required fields.', 'error');
+      const res = await fetch('/api/pickups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, userName: user.name, wasteType, date, time, address, notes })
+      });
+      const data = await res.json();
+      if (!data.success) return showReqAlert(data.message, 'error');
+      showReqAlert('✅ Pickup scheduled! You earned 10 points. 🏆', 'success');
+      document.getElementById('wasteType').value = '';
+      document.getElementById('pickupDate').value = '';
+      document.getElementById('pickupTime').value = '';
+      document.getElementById('address').value = '';
+      document.getElementById('notes').value = '';
+    }
+    function showReqAlert(msg, type) {
+      document.getElementById('req-alert').innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+      setTimeout(() => document.getElementById('req-alert').innerHTML = '', 4000);
+    }
+    function wasteIcon(type) {
+      const icons = { plastic:'♻️', ewaste:'💻', paper:'📄', organic:'🍃', metal:'🔩', glass:'🫙', other:'📦' };
+      return icons[type] || '📦';
+    }
+    function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+    async function rate(id) {
+  const rating = prompt("Rate worker (1-5)");
+  if (!rating) return;
+
+  await fetch('/api/pickups/update', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pickupId: id,
+      rating
+    })
+  });
+
+  loadPickups();
+}
+
+    function logout() { sessionStorage.clear(); window.location.href = 'index.html'; }
+    function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+}
+    loadHome();
+  </script>
+</body>
+</html>

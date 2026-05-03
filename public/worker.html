@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoPickup — Worker Panel</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<audio id="notify-sound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+
+<nav class="navbar">
+  <a class="nav-brand" href="#"><span class="leaf">🌱</span> EcoPickup Worker</a>
+  <div class="nav-right">
+    <span class="nav-user" id="worker-name">Worker</span>
+      <button onclick="toggleDarkMode()">🌙</button>
+<button class="btn-logout" onclick="logout()">Sign out</button>
+
+  </div>
+</nav>
+
+<div class="main-layout">
+
+  <aside class="sidebar">
+    <button class="sidebar-item active" onclick="showPage('tasks', this)">📋 My Tasks</button>
+    <button class="sidebar-item" onclick="showPage('done', this)">✅ Completed</button>
+  </aside>
+
+  <main class="content">
+
+    <!-- TASKS PAGE -->
+    <div class="page active" id="page-tasks">
+
+      <h2 id="worker-greeting"></h2>
+
+      <!-- STATS -->
+      <div class="stats-grid">
+        <div class="stat-card amber">
+          <div class="stat-label">Pending</div>
+          <div id="w-pending">0</div>
+        </div>
+
+        <div class="stat-card green">
+          <div class="stat-label">Completed</div>
+          <div id="w-done">0</div>
+        </div>
+
+        <div class="stat-card blue">
+          <div class="stat-label">Total</div>
+          <div id="w-total">0</div>
+        </div>
+
+        <div class="stat-card green">
+          <div class="stat-label">Earnings 💰</div>
+          <div id="w-earn">₹0</div>
+        </div>
+
+        <div class="stat-card blue">
+          <div class="stat-label">Level 🚀</div>
+          <div id="w-level">1</div>
+        </div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="card">
+        <div>📈 Progress</div>
+        <div style="background:#eee;border-radius:10px;height:10px;">
+          <div id="progress-bar" style="height:10px;background:green;width:0%;border-radius:10px;"></div>
+        </div>
+      </div>
+
+      <div id="worker-alert"></div>
+
+<h3>📅 Today's Tasks</h3>
+<div id="today-tasks"></div>
+
+<div id="tasks-list"></div>
+
+    </div>
+
+    <!-- COMPLETED PAGE -->
+    <div class="page" id="page-done">
+      <h2>✅ Completed Pickups</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Citizen</th>
+            <th>Waste</th>
+            <th>Date</th>
+            <th>Address</th>
+            <th>Remarks</th>
+            <th>Rating ⭐</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="done-tbody"></tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('user'));
+if (!user || user.role !== 'worker') window.location.href = 'index.html';
+if (localStorage.getItem('darkMode') === 'true') {
+  document.body.classList.add('dark');
+}
+document.getElementById('worker-name').textContent = user.name;
+document.getElementById('worker-greeting').textContent = `Hello, ${user.name}! 🚛`;
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  loadTasks();
+}
+function getTimeLeft(time) {
+  let now = new Date();
+  let target = new Date(`${new Date().toDateString()} ${time}`);
+  let diff = Math.floor((target - now) / 60000);
+  return diff > 0 ? diff + " mins left" : "⏰ Late";
+}
+
+
+// ================= LOAD TASKS =================
+async function loadTasks() {
+  const r = await fetch(`/api/pickups/worker/${user.id}`);
+  const d = await r.json();
+
+  const pickups = d.pickups || [];
+
+  const pending = pickups.filter(p => p.status !== 'completed');
+  // 📅 Today's Tasks
+const today = new Date().toISOString().split('T')[0];
+const todayTasks = pending.filter(p => p.date === today);
+
+document.getElementById('today-tasks').innerHTML =
+  todayTasks.map(p => `<div class="card">🔥 ${p.userName} - ${p.address}</div>`).join('')
+  || "<p>No tasks today</p>";
+
+  const done = pickups.filter(p => p.status === 'completed');
+
+  document.getElementById('w-pending').textContent = pending.length;
+  document.getElementById('w-done').textContent = done.length;
+  document.getElementById('w-total').textContent = pickups.length;
+
+  // 💰 Earnings
+  let earningPerTask = 50;
+  let totalEarned = done.length * earningPerTask;
+ let earnEl = document.getElementById('w-earn');
+let current = 0;
+
+let interval = setInterval(() => {
+  if (current >= totalEarned) return clearInterval(interval);
+  current += 10;
+  earnEl.textContent = "₹" + current;
+}, 20);
+
+
+  // 🚀 Level
+  let level = Math.floor(done.length / 5) + 1;
+  document.getElementById('w-level').textContent = level;
+
+  // 📈 Progress
+  let percent = pickups.length ? (done.length / pickups.length) * 100 : 0;
+  document.getElementById('progress-bar').style.width = percent + '%';
+
+  // 🔔 Notification
+  if (pending.length > 0) {
+    document.getElementById('notify-sound').play().catch(()=>{});
+  }
+
+  // ================= TASK LIST =================
+  const tasksEl = document.getElementById('tasks-list');
+
+  if (!pending.length) {
+    tasksEl.innerHTML = `<p>🎉 No pending tasks</p>`;
+  } else {
+    tasksEl.innerHTML = pending.map(p => `
+      <div class="card">
+        <strong>${p.userName}</strong> - ${p.address}<br>
+        ${p.date} | ${p.time} (${getTimeLeft(p.time)})<br>
+
+
+        <iframe
+  width="100%"
+  height="200"
+  style="border:0;border-radius:10px;margin-top:10px;"
+  loading="lazy"
+  allowfullscreen
+  src="https://www.google.com/maps?q=${encodeURIComponent(p.address)}&output=embed">
+</iframe>
+
+
+        <br><br>
+
+        <input type="text" id="remark-${p.id}" placeholder="Remarks">
+        <input type="number" id="rating-${p.id}" placeholder="Rating (1-5)" min="1" max="5">
+
+
+        <button onclick="markDone(${p.id})">✅ Done</button>
+        <button onclick="markDelayed(${p.id})">⏱️ Delay</button>
+      </div>
+    `).join('');
+  }
+
+  // ================= COMPLETED =================
+  const doneTbody = document.getElementById('done-tbody');
+
+  doneTbody.innerHTML = done.map(p => `
+    <tr>
+      <td>#${p.id}</td>
+      <td>${p.userName}</td>
+      <td>${p.wasteType}</td>
+      <td>${p.date}</td>
+      <td>${p.address}</td>
+      <td>${p.workerRemarks || '-'}</td>
+      <td>${p.rating || '—'}</td>
+      <td>Completed</td>
+    </tr>
+  `).join('');
+}
+
+// ================= COMPLETE =================
+async function markDone(id) {
+  const remarks = document.getElementById(`remark-${id}`).value;
+  const rating = document.getElementById(`rating-${id}`).value;
+
+  await fetch('/api/pickups/update', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pickupId: id,
+      status: 'completed',
+      remarks,
+      rating
+    })
+  });
+
+  showAlert("Task completed!");
+  loadTasks();
+}
+
+
+// ================= DELAY =================
+async function markDelayed(id) {
+  await fetch('/api/pickups/update', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pickupId: id,
+      status: 'delayed'
+    })
+  });
+
+  showAlert("Marked delayed");
+  loadTasks();
+}
+
+// ================= ALERT =================
+function showAlert(msg) {
+  document.getElementById('worker-alert').innerHTML = `<div>${msg}</div>`;
+  setTimeout(()=>document.getElementById('worker-alert').innerHTML='',2000);
+}
+
+function logout() {
+  sessionStorage.clear();
+  window.location.href = 'index.html';
+}
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+}
+
+loadTasks();
+</script>
+
+</body>
+</html>
